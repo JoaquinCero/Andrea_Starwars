@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starwars: La lucha de Andrea - La Saga</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #202124;
+            color: #acacac;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 900px;
+            height: 500px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            background-color: #f7f7f7;
+            border-radius: 4px;
+            overflow: hidden;
+            max-width: 100%;
+            max-height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlays */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 10;
+        }
+
+        /* SHARED STAR BACKGROUND STYLE (Updated with Game Over and more stars) */
+        #menu-screen, #story-screen, #level-screen, #gameover-screen {
+            background-color: #000 !important;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px),
+                radial-gradient(rgba(255,255,255,.4), rgba(255,255,255,.1) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.1) 1px, transparent 1px); /* Tiny stars */
+            background-size: 550px 550px, 350px 350px, 250px 250px, 150px 150px, 75px 75px;
+            background-position: 0 0, 40px 60px, 130px 270px, 70px 100px, 20px 20px;
+        }
+
+        /* MENU SCREEN SPECIFIC STYLES (Star Wars Theme) */
+        #menu-screen h1 {
+            color: #ffe81f; /* Star Wars Yellow */
+            text-shadow: 0 0 10px #d4af37;
+            border: 4px solid #ffe81f;
+            padding: 30px;
+            letter-spacing: 3px;
+            line-height: 1.5;
+            font-size: 28px;
+            text-transform: uppercase;
+        }
+
+        #menu-screen button {
+            background: transparent;
+            color: #ffe81f;
+            border: 2px solid #ffe81f;
+            box-shadow: none;
+            border-bottom: 2px solid #ffe81f;
+            transition: all 0.2s;
+        }
+
+        #menu-screen button:hover {
+            background: #ffe81f;
+            color: #000;
+            box-shadow: 0 0 15px #ffe81f;
+            transform: scale(1.05);
+        }
+
+        #menu-screen button:active {
+            transform: translateY(2px);
+        }
+
+        #menu-screen .controls-hint {
+            color: #aaa;
+            font-size: 9px;
+            margin-top: 30px;
+        }
+
+        /* GAME OVER SPECIFIC STYLES (Matching Menu) */
+        #gameover-screen h1 {
+            color: #ffe81f;
+            text-shadow: 0 0 10px #ff4444; /* Red glow for danger */
+            border: 4px solid #ffe81f;
+            padding: 30px;
+            letter-spacing: 3px;
+            line-height: 1.5;
+            font-size: 28px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+        }
+
+        #gameover-screen p {
+            color: #ffe81f;
+            margin-bottom: 10px;
+        }
+
+        #gameover-screen input {
+            background: rgba(0, 0, 0, 0.5);
+            color: #ffe81f;
+            border: 2px solid #ffe81f;
+            margin-bottom: 20px;
+        }
+
+        #gameover-screen button {
+            background: transparent;
+            color: #ffe81f;
+            border: 2px solid #ffe81f;
+            transition: all 0.2s;
+        }
+
+        #gameover-screen button:hover {
+            background: #ffe81f;
+            color: #000;
+            box-shadow: 0 0 15px #ffe81f;
+            transform: scale(1.05);
+        }
+
+        .level-card {
+            background: rgba(0,0,0,0.9);
+            color: #ffe81f; /* Star Wars Yellow */
+            padding: 40px;
+            border-radius: 10px;
+            border: 2px solid #ffe81f;
+            max-width: 600px;
+            line-height: 1.8;
+        }
+
+        /* STAR WARS CRAWL STYLES */
+        #story-screen {
+            z-index: 20;
+            perspective: 400px; 
+            overflow: hidden;
+            justify-content: flex-start; 
+        }
+
+        #crawl-container {
+            position: absolute;
+            top: 500px;
+            left: 10%; 
+            width: 80%;
+            text-align: center;
+            color: #ffe81f; 
+            font-weight: bold;
+            transform-origin: 50% 100%;
+            transform: rotateX(25deg); 
+        }
+
+        #story-title {
+            font-size: 40px; 
+            margin-bottom: 50px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+
+        #story-content {
+            font-size: 24px; 
+            line-height: 1.8;
+            text-align: justify; 
+            text-align-last: center;
+            word-spacing: 5px;
+            white-space: pre-wrap;
+        }
+
+        .story-btn {
+            position: absolute;
+            bottom: 30px; 
+            z-index: 30;
+            background: rgba(255, 232, 31, 0.2);
+            color: #ffe81f;
+            border: 2px solid #ffe81f;
+            padding: 10px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .story-btn:hover {
+            background: #ffe81f;
+            color: #000;
+            transform: scale(1.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            color: #535353;
+            font-size: 24px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            text-shadow: 2px 2px 0px #ddd;
+        }
+
+        button {
+            background: #535353;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 10px;
+            border-bottom: 4px solid #333;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            border-bottom: 2px solid #333;
+        }
+
+        button:hover {
+            background: #666;
+        }
+
+        input {
+            padding: 10px;
+            font-family: 'Press Start 2P', cursive;
+            text-transform: uppercase;
+            text-align: center;
+            font-size: 16px;
+            border: 2px solid #535353;
+            width: 150px;
+            margin-bottom: 20px;
+        }
+
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 880px;
+            display: flex;
+            justify-content: space-between;
+            color: #535353;
+            font-size: 10px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 5;
+            text-shadow: 1px 1px 0 #fff;
+        }
+
+        .controls-hint {
+            font-size: 8px;
+            color: #888;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+        
+        .warning-text {
+            color: #ff4444;
+            animation: flash 1s infinite;
+        }
+        
+        @keyframes flash {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hud hidden">
+        <div id="p1-stats">
+            P1: <span id="p1-hp">❤❤❤❤❤❤</span> 
+            <span style="color:#22aaff; font-size:8px;"> FUERZA: <span id="p1-force">100</span>%</span>
+            <span id="p1-ship-hud" style="display:none; color:#ffff00; font-size:8px;"> 
+                ESCUDO: <span id="p1-shield">0</span> | MISILES: <span id="p1-missile">0</span>
+            </span>
+            
+            <span id="p1-kids" style="color:cyan; margin-left:10px;"></span>
+        </div>
+        <div id="level-display">NIVEL 1</div>
+        <div id="score-display">SCORE: 00000</div>
+        <div id="p2-stats" style="display:none;">
+            P2: <span id="p2-hp">❤❤❤❤❤❤</span> 
+            <span style="color:#22aaff; font-size:8px;"> FP: <span id="p2-force">100</span>%</span>
+            <span id="p2-ship-hud" style="display:none; color:#ffff00; font-size:8px;"> 
+                ESCUDO: <span id="p2-shield">0</span> | MISILES: <span id="p2-missile">0</span>
+            </span>
+            
+            <span id="p2-kids" style="color:cyan;"></span>
+        </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="menu-screen" class="ui-layer">
+        <h1>STARWARS:<br>LA LUCHA DE ANDREA</h1>
+        <div>
+            <button onclick="startGame(1)">1 JUGADOR</button>
+            <button onclick="startGame(2)">2 JUGADORES</button>
+            <button onclick="showRecords()">RECORDS</button>
+        </div>
+        <div class="controls-hint">
+            P1: W/A/S/D | ESPACIO (Atacar) | E (Bloqueo/Escudo) | Q (Fuerza/Misil)<br>
+            P2: Flechas | Numpad 0 (Atacar) | Numpad 1 (Bloqueo/Escudo) | Numpad 2 (Fuerza/Misil)
+        </div>
+    </div>
+    
+    <!-- STORY SCREEN (Star Wars Crawl) -->
+    <div id="story-screen" class="ui-layer hidden">
+        <div id="crawl-container">
+            <h1 id="story-title">TITULO</h1>
+            <img id="story-img" src="" style="display:none; max-width: 150px; margin: 0 auto 20px auto; border: 2px solid #ffe81f;">
+            <div id="story-content">
+                <!-- Text appears here -->
+            </div>
+        </div>
+        <button class="story-btn" onclick="nextStoryLevel()">SALTAR (OK)</button>
+    </div>
+
+    <!-- LEVEL TRANSITION -->
+    <div id="level-screen" class="ui-layer hidden">
+        <div class="level-card">
+            <h2 id="level-title">NIVEL 1</h2>
+            <p id="level-desc" style="font-size: 10px; line-height: 1.5; margin-bottom: 20px;">Misión...</p>
+            <button onclick="startLevel()">COMENZAR</button>
+        </div>
+    </div>
+
+    <!-- VICTORY SCREEN -->
+    <div id="victory-screen" class="ui-layer hidden">
+        <div class="level-card">
+            <h2 style="color: #22ff44;">¡MISIÓN CUMPLIDA!</h2>
+            <p style="font-size: 10px; margin-bottom: 20px;">Has llegado a la Tierra a salvo.</p>
+            <p>SCORE FINAL: <span id="victory-score">0</span></p>
+            <input type="text" id="victory-name" maxlength="4" placeholder="JEDI">
+            <button onclick="saveScore('victory')">GUARDAR</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER (Updated Aesthetics) -->
+    <div id="gameover-screen" class="ui-layer hidden">
+        <h1 id="go-title">GAME OVER u.u</h1>
+        <p>SCORE: <span id="final-score">0</span></p>
+        <p style="font-size:10px; margin-bottom: 10px;">NOMBRE (4 LETRAS):</p>
+        <input type="text" id="player-name" maxlength="4" placeholder="JEDI">
+        <button onclick="saveScore('defeat')">GUARDAR</button>
+    </div>
+
+    <!-- RECORDS -->
+    <div id="records-screen" class="ui-layer hidden">
+        <h1>REGISTROS JEDI</h1>
+        <div id="records-list" class="record-list" style="margin-bottom:20px; line-height: 2;"></div>
+        <button onclick="backToMenu()">VOLVER</button>
+    </div>
+</div>
+
+<script>
+    /** 1. CONFIGURATION & CONSTANTS */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // COLORS
+    const C_BG_SKY = "#f7f7f7";
+    const C_BG_SPACE = "#1a1a2e";
+    const C_BG_CITY = "#2c3e50";
+    const C_FG = "#535353"; 
+    
+    const C_LASER_GREEN = "#22ff44"; 
+    const C_LASER_BLUE = "#22aaff";  
+    const C_LASER_RED = "#ff4444";   
+    
+    const C_BLONDE = "#ffe135";      
+    const C_REDHEAD = "#8D4E32";    
+    const C_DROID_TAN = "#d2b48c";   
+    const C_CLONE_WHITE = "#eeeeee";
+    const C_501_BLUE = "#004a99";    
+
+    const BASE64_IMG_ANDREA = ""; // Placeholder if you want an image
+
+    // STORY DATA
+    const STORY_DATA = {
+        0: {
+            title: "PRÓLOGO",
+            text: "Hace mucho tiempo, en una galaxia muy, muy lejana...\n\nLa joven Jedi Andrea, más conocida como comandante titi,\n\n lidera una operación de busqueda y rescate.\n\n El Maestro Yoda ha sido acorralado en Tatooine.\n\nDebes rescatarlo antes de que los droides lo capturen."
+        },
+        1: {
+            title: "HIPERESPACIO",
+            text: "El Maestro Yoda está a salvo.\n\n Pero una urgente llamada de emergencia del senado exige la inmediata retirada\n\n, nuestros héroes deben pilotar su nave a través del peligroso campo de asteroides para llegar a la capital galáctica: Coruscant.\n\nEl destino de la Orden Jedi depende de ello.\n\n(TIP: Usa 'E' para Escudo y 'Q' para Misiles)"
+        },
+        2: {
+            title: "CORUSCANT",
+            text: "Han sobrevivido al espacio profundo.\n\nPero al llegar a Coruscant, algo terrible ha sucedido. El Templo Jedi está bajo ataque.\n\nDebes abrirte paso hasta el templo y averiguar qué está pasando."
+        },
+        3: {
+            title: "ORDEN 66",
+            text: "¡Es una trampa!\n\nEl Canciller ha ejecutado la Orden 66. Los clones de la legión 501 han traicionado a los Jedi y marchan sobre el templo.\n\nLo peor de todo... Anakin Skywalker ha caído al lado oscuro y esta intentado matar a los younglings.\n\n¡Salva a los niños y HUYE!"
+        },
+        4: {
+            title: "HUIDA FINAL",
+            text: "Con los younglings a salvo, escapamos del templo en llamas.\n\nSolo queda una esperanza: Un planeta lejano y desconocido llamado 'Tierra'.\n\nRompe el bloqueo imperial y lleva a los niños a un nuevo hogar.\n\n(TIP: Usa 'E' para Escudo y 'Q' para Misiles)"
+        },
+        5: {
+            title: "HAY ESPERANZA?",
+            text: "La nave aterriza suavemente en la Tierra, especificamente en rancagua.\n\nLejos del Imperio y de los Sith, una nueva esperanza comienza a florecer.\n\nAndrea y los niños están a salvo, por ahora.\n\nFIN?"
+        }
+    };
+
+    // Global Vars
+    let gameState = "MENU"; 
+    let currentLevel = 1;
+    let nextLevelPending = 1; 
+    let gameMode = "PLATFORMER"; 
+    let playerCount = 1;
+    let crawlY = 500; 
+    let frame = 0;
+    let score = 0;
+    let cameraX = 0;
+    let levelProgress = 0; 
+    let levelTarget = 4000; 
+    let screenShake = 0;
+    
+    let players = [];
+    let entities = []; 
+    let bullets = [];
+    let particles = [];
+    let platforms = [];
+    let stars = []; 
+    let floatingTexts = [];
+
+    const keys = {};
+
+    window.addEventListener('keydown', (e) => keys[e.code] = true);
+    window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+    /** 2. CLASSES */
+
+    class FloatingText {
+        constructor(x, y, text, color) {
+            this.x = x; this.y = y;
+            this.text = text;
+            this.color = color;
+            this.life = 60; // 1 second
+            this.vy = -1;
+        }
+        update() {
+            this.y += this.vy;
+            this.life--;
+        }
+        draw(ctx, camX) {
+            ctx.fillStyle = this.color;
+            ctx.font = "10px 'Press Start 2P'";
+            // if platformer, subtract camX, otherwise 0
+            let drawX = (gameMode === "PLATFORMER") ? this.x - camX : this.x;
+            ctx.fillText(this.text, drawX, this.y);
+        }
+    }
+
+    class HeartItem {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.w = 20; this.h = 20;
+            this.markedForDeletion = false;
+            this.vx = (gameMode === "SHIP") ? -5 : 0; 
+        }
+        update() {
+            if (gameMode === "PLATFORMER") {
+                this.y += Math.sin(frame * 0.1) * 0.5;
+            } else {
+                this.x += this.vx;
+                if (this.x < -50) this.markedForDeletion = true;
+            }
+        }
+        draw(ctx, camX) {
+            let drawX = (gameMode === "PLATFORMER") ? this.x - camX : this.x;
+            ctx.fillStyle = "#ff0000";
+            ctx.beginPath();
+            let hx = drawX + 10;
+            let hy = this.y + 10;
+            ctx.moveTo(hx, hy - 5);
+            ctx.bezierCurveTo(hx, hy - 10, hx - 10, hy - 10, hx - 10, hy - 5);
+            ctx.bezierCurveTo(hx - 10, hy + 5, hx, hy + 10, hx, hy + 10);
+            ctx.bezierCurveTo(hx, hy + 10, hx + 10, hy + 5, hx + 10, hy - 5);
+            ctx.bezierCurveTo(hx + 10, hy - 10, hx, hy - 10, hx, hy - 5);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.5)";
+            ctx.beginPath(); ctx.arc(hx - 3, hy - 3, 2, 0, Math.PI*2); ctx.fill();
+        }
+    }
+
+    class R2D2Item {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.w = 28; this.h = 36;
+            this.markedForDeletion = false;
+            this.vx = -3;
+            this.bobOffset = Math.random() * Math.PI * 2;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += Math.sin(frame * 0.1 + this.bobOffset) * 2;
+            if (this.x < -50) this.markedForDeletion = true;
+        }
+        draw(ctx, camX) {
+            let cx = (gameMode === "PLATFORMER") ? this.x - camX : this.x;
+            let cy = this.y;
+            
+            // Draw R2D2 Detailed
+            // Main Body (White)
+            ctx.fillStyle = "#EEEEEE";
+            ctx.fillRect(cx + 4, cy + 12, 20, 20);
+            
+            // Dome (Silver/Blue)
+            ctx.fillStyle = "#C0C0C0"; // Silver base
+            ctx.beginPath(); ctx.arc(cx + 14, cy + 12, 10, Math.PI, 0); ctx.fill();
+            
+            // Blue Panels on Dome
+            ctx.fillStyle = "#0066CC"; 
+            ctx.fillRect(cx + 8, cy + 4, 12, 2);
+            ctx.fillRect(cx + 10, cy + 8, 8, 2);
+            
+            // Red Eye / Radar
+            ctx.fillStyle = "#FF0000";
+            ctx.beginPath(); ctx.arc(cx + 14, cy + 7, 2, 0, Math.PI*2); ctx.fill();
+            
+            // Body Vertical Blue Stripes
+            ctx.fillStyle = "#0066CC";
+            ctx.fillRect(cx + 6, cy + 14, 4, 16);
+            ctx.fillRect(cx + 18, cy + 14, 4, 16);
+            
+            // Utility Arms/Vents (Grey)
+            ctx.fillStyle = "#A0A0A0";
+            ctx.fillRect(cx + 12, cy + 18, 4, 8);
+            
+            // Legs (White with details)
+            ctx.fillStyle = "#EEEEEE";
+            ctx.fillRect(cx - 2, cy + 10, 6, 24); // Left Leg
+            ctx.fillRect(cx + 24, cy + 10, 6, 24); // Right Leg
+            
+            // Shoulders (Blue)
+            ctx.fillStyle = "#0066CC";
+            ctx.fillRect(cx - 2, cy + 10, 6, 6);
+            ctx.fillRect(cx + 24, cy + 10, 6, 6);
+            
+            // Feet
+            ctx.fillStyle = "#C0C0C0";
+            ctx.fillRect(cx - 4, cy + 32, 10, 4); // Left Foot
+            ctx.fillRect(cx + 22, cy + 32, 10, 4); // Right Foot
+            // Middle Foot (retracted slightly)
+            ctx.fillRect(cx + 9, cy + 32, 10, 2); 
+        }
+    }
+
+    class Bullet {
+        constructor(x, y, vx, vy, owner, color) {
+            this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+            this.owner = owner; this.color = color;
+            this.w = 12; this.h = 4;
+            this.markedForDeletion = false;
+        }
+        update() {
+            this.x += this.vx; this.y += this.vy;
+            if (this.x < -100 || this.x > 30000) this.markedForDeletion = true; 
+        }
+        draw(ctx, camX) {
+            ctx.fillStyle = this.color;
+            let drawX = (gameMode === "PLATFORMER") ? this.x - camX : this.x;
+            ctx.fillRect(drawX, this.y, this.w, this.h);
+        }
+    }
+
+    class ShipMissile {
+        constructor(x, y) {
+            this.x = x; this.y = y; this.vx = 8; this.vy = 0;
+            this.w = 20; this.h = 10;
+            this.markedForDeletion = false;
+        }
+        update() {
+            this.x += this.vx;
+            // Trail
+            if (Math.random() > 0.5) particles.push({x:this.x, y:this.y+5, vx:-2, vy:(Math.random()-0.5), life:10, color:"#fff"});
+            if (this.x > 1000) this.markedForDeletion = true;
+        }
+        draw(ctx) {
+            ctx.fillStyle = "#ff00ff"; // Purple missile
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y);
+            ctx.lineTo(this.x + 20, this.y + 5);
+            ctx.lineTo(this.x, this.y + 10);
+            ctx.fill();
+            // Engine glow
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(this.x-5, this.y+2, 5, 6);
+        }
+    }
+
+    class ForceWave {
+        constructor(x, y, facingRight) {
+            this.x = x;
+            this.y = y;
+            this.w = 40;
+            this.h = 60;
+            this.vx = facingRight ? 15 : -15;
+            this.life = 20; 
+            this.markedForDeletion = false;
+        }
+        update() {
+            this.x += this.vx;
+            this.life--;
+            if (this.life <= 0) this.markedForDeletion = true;
+        }
+        draw(ctx, camX) {
+            let drawX = this.x - camX;
+            ctx.fillStyle = "rgba(100, 200, 255, 0.5)";
+            ctx.beginPath();
+            ctx.ellipse(drawX + 20, this.y + 30, 20, 30, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    }
+
+    class YodaObjective {
+        constructor(x) {
+            this.x = x; this.y = 360; this.w = 30; this.h = 30;
+        }
+        draw(ctx, camX) {
+            let drawX = this.x - camX;
+            ctx.fillStyle = "#74B72E";
+            ctx.beginPath(); ctx.arc(drawX + 15, this.y + 10, 8, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(drawX + 5, this.y + 8); ctx.lineTo(drawX - 5, this.y + 5); ctx.lineTo(drawX + 5, this.y + 12); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(drawX + 25, this.y + 8); ctx.lineTo(drawX + 35, this.y + 5); ctx.lineTo(drawX + 25, this.y + 12); ctx.fill();
+            ctx.fillStyle = "#d2b48c"; ctx.fillRect(drawX + 5, this.y + 18, 20, 15);
+            ctx.strokeStyle = "#5C4033"; ctx.lineWidth=2; 
+            ctx.beginPath(); ctx.moveTo(drawX + 25, this.y + 33); ctx.lineTo(drawX + 25, this.y + 10); ctx.stroke();
+        }
+    }
+    
+    class Youngling {
+        constructor(x, y) {
+            this.x = x; this.y = y;
+            this.w = 20; this.h = 35; 
+            this.collected = false;
+            this.facingRight = true;
+            this.isMoving = false; 
+            this.style = Math.random() > 0.5 ? 1 : 2;
+            this.hairColor = (this.style === 1) ? C_BLONDE : C_REDHEAD;
+            this.saberColor = (this.style === 1) ? C_LASER_GREEN : C_LASER_BLUE;
+            this.isDead = false;
+        }
+
+        draw(ctx, camX) {
+            let drawX = this.x - camX;
+            let cx = drawX + 10;
+            
+            if (this.isDead) {
+                // Draw dead youngling on the ground
+                ctx.save();
+                ctx.translate(cx, this.y + 25);
+                ctx.rotate(Math.PI / 2); // 90 degrees rotation
+                ctx.translate(-cx, -(this.y + 25));
+                
+                // Body
+                ctx.fillStyle = "#eaddcf";
+                ctx.fillRect(cx - 6, this.y + 11, 12, 14);
+                
+                // Head
+                ctx.fillStyle = "#ffccaa";
+                ctx.beginPath(); ctx.arc(cx, this.y + 6, 5, 0, Math.PI*2); ctx.fill();
+                
+                // Hair (messy on floor)
+                ctx.fillStyle = this.hairColor;
+                ctx.beginPath(); ctx.arc(cx, this.y + 5, 5.5, Math.PI, 0); ctx.fill();
+
+                // X eyes
+                ctx.strokeStyle = "black";
+                ctx.lineWidth = 1;
+                // Left Eye
+                ctx.beginPath(); ctx.moveTo(cx - 3, this.y + 4); ctx.lineTo(cx - 1, this.y + 6); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx - 1, this.y + 4); ctx.lineTo(cx - 3, this.y + 6); ctx.stroke();
+                // Right Eye
+                ctx.beginPath(); ctx.moveTo(cx + 1, this.y + 4); ctx.lineTo(cx + 3, this.y + 6); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx + 3, this.y + 4); ctx.lineTo(cx + 1, this.y + 6); ctx.stroke();
+                
+                ctx.restore();
+                return;
+            }
+
+            let legOffset = 0;
+            if (this.collected && this.isMoving) {
+                 legOffset = Math.sin(frame * 0.5) * 5; 
+            }
+
+            ctx.fillStyle = "#ffccaa";
+            ctx.beginPath(); ctx.arc(cx, this.y + 6, 5, 0, Math.PI*2); ctx.fill();
+
+            ctx.fillStyle = this.hairColor;
+            ctx.beginPath(); ctx.arc(cx, this.y + 5, 5.5, Math.PI, 0); 
+            ctx.fillRect(cx - 6, this.y + 5, 12, 4); ctx.fill();
+
+            ctx.fillStyle = "#eaddcf";
+            ctx.fillRect(cx - 6, this.y + 11, 12, 14);
+            ctx.fillStyle = "#654321";
+            ctx.fillRect(cx - 6, this.y + 20, 12, 3);
+
+            ctx.strokeStyle = "#eaddcf"; ctx.lineWidth = 4; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cx - 2, this.y + 25); ctx.lineTo(cx - 2 - legOffset, this.y + 33);
+            ctx.moveTo(cx + 2, this.y + 25); ctx.lineTo(cx + 2 + legOffset, this.y + 33);
+            ctx.stroke();
+            
+            ctx.fillStyle = "#654321";
+            ctx.beginPath(); 
+            ctx.arc(cx - 2 - legOffset, this.y + 33, 2, 0, Math.PI*2);
+            ctx.arc(cx + 2 + legOffset, this.y + 33, 2, 0, Math.PI*2);
+            ctx.fill();
+
+            let handX = cx + (this.facingRight ? 8 : -8);
+            let handY = this.y + 18;
+            
+            ctx.strokeStyle = "#eaddcf"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx, this.y + 14); ctx.lineTo(handX, handY); ctx.stroke();
+            ctx.strokeStyle = "#333"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(handX, handY); 
+            
+            let bladeTipX = handX + (this.facingRight ? 10 : -10); 
+            let bladeTipY = handY - 10;
+
+            ctx.strokeStyle = this.saberColor; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bladeTipX, bladeTipY); ctx.stroke();
+            ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.stroke();
+        }
+    }
+
+    class Anakin {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.w = 40;
+            this.h = 60;
+            this.vx = 0;
+            this.vy = 0;
+            this.hp = 9999; 
+            this.facingRight = true;
+            this.state = "RUN";
+            this.attackTimer = 0;
+        }
+
+        update(targets) {
+            let target = targets[0];
+            let dist = 9999;
+            targets.forEach(p => {
+                if (p.hp > 0 && Math.abs(p.x - this.x) < dist) {
+                    dist = Math.abs(p.x - this.x);
+                    target = p;
+                }
+            });
+
+            if (!target) return;
+
+            let speed = 2.5; 
+            if (this.x < target.x) {
+                this.vx = speed;
+                this.facingRight = true;
+            } else {
+                this.vx = -speed;
+                this.facingRight = false;
+            }
+
+            this.vy += 0.8; 
+            this.x += this.vx;
+            this.y += this.vy;
+
+            if (this.y + this.h > 400) { this.y = 400 - this.h; this.vy = 0; }
+            
+            platforms.forEach(p => {
+                if (this.vy >= 0 && this.y + this.h <= p.y + p.h && this.y + this.h + this.vy >= p.y &&
+                    this.x + this.w > p.x && this.x < p.x + p.w) {
+                    this.y = p.y - this.h; this.vy = 0;
+                }
+                if (target.y < this.y - 50 && Math.abs(target.x - this.x) < 100 && this.vy === 0) {
+                     this.vy = -12;
+                }
+            });
+
+            // Kill Younglings Interaction
+            targets.forEach(p => {
+                for (let i = p.younglings.length - 1; i >= 0; i--) {
+                    let kid = p.younglings[i];
+                    if (rectIntersect(this.x, this.y, this.w, this.h, kid.x, kid.y, kid.w, kid.h)) {
+                        // Mark as dead instead of splice
+                        kid.isDead = true;
+                        // Drop from player list to entities list so it stays on ground
+                        p.younglings.splice(i, 1);
+                        entities.push(kid);
+                        spawnExplosion(kid.x, kid.y, "#ff0000"); 
+                    }
+                }
+            });
+            
+            if (Math.abs(target.x - this.x) < 60 && Math.abs(target.y - this.y) < 50) {
+                this.state = "ATTACK";
+                if (target.invulnerable === 0) {
+                    target.hp--;
+                    target.invulnerable = 60;
+                    target.vx = this.vx * 5; 
+                    target.vy = -5;
+                    
+                    // ALSO kill youngling if hit by Anakin
+                    if (target.younglings.length > 0) {
+                        let deadKid = target.younglings.pop();
+                        deadKid.x = target.x;
+                        deadKid.y = target.y + 20; 
+                        deadKid.isDead = true;
+                        entities.push(deadKid);
+                        spawnExplosion(target.x, target.y, "#ff0000");
+                    }
+                }
+            } else {
+                this.state = "RUN";
+            }
+        }
+
+        draw(ctx, camX) {
+            let drawX = this.x - camX;
+            let cx = drawX + 20;
+            let legOffset = Math.sin(frame * 0.4) * 8;
+
+            ctx.fillStyle = "#ffccaa";
+            ctx.beginPath(); ctx.arc(cx, this.y + 10, 8, 0, Math.PI*2); ctx.fill();
+
+            ctx.fillStyle = "#4a3b2a";
+            ctx.beginPath(); 
+            ctx.arc(cx, this.y + 9, 9, Math.PI, 0); 
+            ctx.lineTo(cx + 9, this.y + 18); 
+            ctx.lineTo(cx - 9, this.y + 18); 
+            ctx.fill();
+
+            if (this.facingRight) {
+                 ctx.fillStyle = "#ffcc00"; ctx.fillRect(cx + 2, this.y + 8, 2, 2);
+                 ctx.strokeStyle = "#aa8866"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(cx+4, this.y+5); ctx.lineTo(cx+4, this.y+12); ctx.stroke();
+            } else {
+                 ctx.fillStyle = "#ffcc00"; ctx.fillRect(cx - 4, this.y + 8, 2, 2);
+                 ctx.strokeStyle = "#aa8866"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(cx-4, this.y+5); ctx.lineTo(cx-4, this.y+12); ctx.stroke();
+            }
+
+            ctx.fillStyle = "#111"; 
+            ctx.fillRect(cx - 10, this.y + 18, 20, 25);
+            
+            ctx.fillStyle = "#0a0a0a";
+            let flow = Math.sin(frame * 0.2) * 5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 10, this.y + 18);
+            ctx.lineTo(cx + 10, this.y + 18);
+            ctx.lineTo(cx + 15 + flow - (this.facingRight?10:0), this.y + 50);
+            ctx.lineTo(cx - 15 + flow - (this.facingRight?10:0), this.y + 50);
+            ctx.fill();
+
+            ctx.strokeStyle = "#111"; ctx.lineWidth = 8; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, this.y + 40); ctx.lineTo(cx - 4 - legOffset, this.y + 58);
+            ctx.moveTo(cx + 4, this.y + 40); ctx.lineTo(cx + 4 + legOffset, this.y + 58);
+            ctx.stroke();
+
+            let handX = cx + (this.facingRight ? 15 : -15);
+            let handY = this.y + 30;
+            
+            ctx.strokeStyle = "#000"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(cx, this.y + 25); ctx.lineTo(handX, handY); ctx.stroke();
+            
+            let bladeTipX = handX + (this.facingRight ? 30 : -30);
+            let bladeTipY = handY + 5;
+            if (this.state === "ATTACK") {
+                 bladeTipX = handX + (this.facingRight ? 40 : -40);
+                 bladeTipY = handY + 20;
+            }
+
+            ctx.strokeStyle = "#ff0000"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bladeTipX, bladeTipY); ctx.stroke();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+            
+            ctx.fillStyle = "#ff0000"; ctx.font = "8px 'Press Start 2P'";
+            ctx.fillText("ANAKIN", cx - 18, this.y - 5);
+        }
+    }
+
+    class GroundEnemy {
+        constructor(x, y, type) {
+            this.x = x; this.y = y; this.w = 25; this.h = 45;
+            this.hp = (type === "TROOPER") ? 3 : 1; 
+            this.type = type; 
+            
+            let baseRate = (currentLevel === 4 && type === "TROOPER") ? 80 : 60; 
+            this.shootTimer = Math.random() * 60 + baseRate; 
+            
+            this.facingRight = false;
+            this.animOffset = Math.random() * 10;
+            this.walkSpeed = (type === "TROOPER") ? 1.5 : 0.6; 
+            
+            // STATES
+            this.isKnockedDown = false; // New state for troopers falling
+            this.knockdownTimer = 0; // Not really used for getting up anymore
+            this.zzzTimer = 0; // For ZZZ animation
+            
+            this.speech = "";
+            this.speechTimer = 0;
+        }
+
+        update(targets) {
+            if (this.isKnockedDown) {
+                this.zzzTimer++;
+                return; // Can't move or shoot while down permanently
+            }
+
+            if (this.type === "KLANKER" && Math.random() < 0.005 && this.speechTimer <= 0) {
+                 this.speech = Math.random() > 0.5 ? "ROGER ROGER" : "MUERE JEDI";
+                 this.speechTimer = 60;
+            }
+            if (this.speechTimer > 0) this.speechTimer--;
+
+            let target = targets[0];
+            let dist = 9999;
+            targets.forEach(p => {
+                if (p.hp > 0 && Math.abs(p.x - this.x) < dist) {
+                    dist = Math.abs(p.x - this.x);
+                    target = p;
+                }
+            });
+            if (!target || target.hp <= 0) return;
+
+            let dx = target.x - this.x;
+            this.facingRight = dx > 0;
+
+            if (Math.abs(dx) < 600 && Math.abs(dx) > 50) {
+                this.x += this.facingRight ? this.walkSpeed : -this.walkSpeed;
+                this.isWalking = true;
+            } else {
+                this.isWalking = false;
+            }
+
+            let shootRange = (currentLevel === 4) ? 800 : 600; 
+            
+            if (Math.abs(dx) < shootRange && Math.abs(target.y - this.y) < 100) {
+                this.shootTimer--;
+                if (this.shootTimer <= 0) {
+                    let resetTime = (currentLevel === 4) ? 120 + Math.random()*60 : 120; 
+                    this.shootTimer = resetTime; 
+                    
+                    let projectileColor = (this.type === "KLANKER") ? C_LASER_RED : C_LASER_BLUE;
+                    let speed = (currentLevel === 4) ? 12 : 7; 
+                    let dir = this.facingRight ? 1 : -1;
+                    
+                    if (this.type === "TROOPER") {
+                        bullets.push(new Bullet(this.x + (this.facingRight?25:0), this.y + 15, speed * dir, 0, "ENEMY", projectileColor));
+                        setTimeout(() => bullets.push(new Bullet(this.x + (this.facingRight?25:0), this.y + 15, speed * dir, 0, "ENEMY", projectileColor)), 200);
+                        setTimeout(() => bullets.push(new Bullet(this.x + (this.facingRight?25:0), this.y + 15, speed * dir, 0, "ENEMY", projectileColor)), 400);
+                    } else {
+                        bullets.push(new Bullet(this.x + (this.facingRight?25:0), this.y + 15, speed * dir, 0, "ENEMY", projectileColor));
+                    }
+                }
+            }
+        }
+
+        draw(ctx, camX) {
+            let cx = this.x - camX + 12.5;
+            let cy = this.y;
+
+            if (this.speechTimer > 0) {
+                 ctx.fillStyle = "white";
+                 ctx.font = "8px 'Press Start 2P'";
+                 ctx.fillText(this.speech, cx - 30, cy - 20);
+            }
+            
+            // DRAW KNOCKED DOWN ANIMATION (ZZZ)
+            if (this.isKnockedDown) {
+                ctx.fillStyle = "#fff";
+                ctx.font = "10px 'Press Start 2P'";
+                let zOffset = (Math.floor(this.zzzTimer / 20) % 3);
+                let zText = "Z".repeat(zOffset+1);
+                // Draw Zs floating up
+                ctx.fillText(zText, cx - 10, this.y - 10 - (this.zzzTimer % 30));
+                
+                ctx.save();
+                ctx.translate(cx, this.y + 35);
+                ctx.rotate(this.facingRight ? -Math.PI / 2 : Math.PI / 2); // Fall backward
+                ctx.translate(-cx, -(this.y + 35));
+                cy += 10; 
+            }
+            
+            let legOffset = this.isWalking ? Math.sin(frame * 0.2 + this.animOffset) * 5 : 0;
+            let dir = this.facingRight ? 1 : -1;
+
+            if (this.type === "KLANKER") {
+                const C_TAN = "#C8B48A";
+                const C_DARK = "#4A3B2A";
+                const C_YELLOW = "#F4D03F";
+
+                ctx.fillStyle = "#000";
+                ctx.fillRect(cx + (4*dir), cy - 15, 2, 20);
+
+                ctx.fillStyle = C_TAN;
+                ctx.fillRect(cx - 3, cy - 10, 6, 10); 
+                ctx.fillStyle = C_DARK; 
+                ctx.fillRect(cx + (2*dir), cy - 7, 2, 2);
+
+                ctx.fillStyle = C_DARK;
+                ctx.fillRect(cx - 1, cy, 2, 4);
+
+                ctx.fillStyle = C_TAN;
+                ctx.fillRect(cx - 6, cy + 4, 12, 14); 
+                
+                ctx.fillStyle = C_YELLOW;
+                ctx.fillRect(cx - 2, cy + 8, 4, 4);
+
+                ctx.fillStyle = C_DARK;
+                ctx.fillRect(cx - 2, cy + 18, 4, 4);
+
+                ctx.fillStyle = C_TAN;
+                ctx.fillRect(cx - 8, cy + 6, 2, 8);
+                ctx.beginPath();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = C_TAN;
+                ctx.moveTo(cx - 8, cy + 14);
+                ctx.lineTo(cx + (10*dir), cy + 20);
+                ctx.stroke();
+
+                ctx.fillStyle = "#111";
+                ctx.fillRect(cx + (5*dir), cy + 18, 14*dir, 4);
+
+                ctx.fillStyle = C_TAN;
+                ctx.fillRect(cx - 4 - legOffset, cy + 22, 3, 12); 
+                ctx.fillRect(cx - 4 - legOffset, cy + 34, 3, 12); 
+                ctx.fillStyle = C_DARK; 
+                ctx.fillRect(cx - 6 - legOffset, cy + 44, 6, 2);
+
+                ctx.fillStyle = C_TAN;
+                ctx.fillRect(cx + 2 + legOffset, cy + 22, 3, 12); 
+                ctx.fillRect(cx + 2 + legOffset, cy + 34, 3, 12); 
+                ctx.fillStyle = C_DARK; 
+                ctx.fillRect(cx + 0 + legOffset, cy + 44, 6, 2);
+
+            } else {
+                ctx.fillStyle = C_CLONE_WHITE;
+                ctx.beginPath(); ctx.arc(cx, cy + 8, 9, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = C_501_BLUE;
+                ctx.fillRect(cx - 2, cy, 4, 9);
+                ctx.fillStyle = "#000"; 
+                ctx.fillRect(cx - 7 + (dir*2), cy + 6, 14, 3);
+                ctx.fillStyle = C_CLONE_WHITE; ctx.fillRect(cx - 10, cy + 18, 20, 20);
+                ctx.fillStyle = C_501_BLUE;
+                ctx.fillRect(cx - 5, cy + 18, 10, 15);
+                ctx.fillStyle = C_501_BLUE;
+                ctx.beginPath(); ctx.arc(cx - 12, cy + 20, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 12, cy + 20, 4, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#111"; ctx.fillRect(cx + 5*dir, cy + 25, 18*dir, 5);
+                ctx.fillStyle = C_CLONE_WHITE;
+                ctx.fillRect(cx - 9 - legOffset, cy + 38, 6, 12);
+                ctx.fillRect(cx + 3 + legOffset, cy + 38, 6, 12);
+                ctx.fillStyle = C_501_BLUE;
+                ctx.fillRect(cx - 9 - legOffset, cy + 42, 6, 4);
+                ctx.fillRect(cx + 3 + legOffset, cy + 42, 6, 4);
+            }
+            
+            if (this.isKnockedDown) {
+                ctx.restore();
+            }
+        }
+    }
+
+    class SpaceEnemy {
+        constructor(x, y, type, size = 1) {
+            this.x = x; this.y = y; 
+            this.hp = (type === "METEOR") ? 3 : 2;
+            this.type = type; 
+            this.size = size;
+            this.w = 40 * size; this.h = 40 * size;
+            this.markedForDeletion = false;
+            
+            if (type === "METEOR") {
+                if (size < 1) {
+                    this.vx = (Math.random() - 0.5) * 8;
+                    this.vy = (Math.random() - 0.5) * 8;
+                } else {
+                    this.vx = -5 - Math.random()*3;
+                    this.vy = 0;
+                }
+            } else if (type === "DESTROYER") {
+                this.hp = 20; // Tougher
+                this.vx = -1.0;
+                this.vy = Math.sin(Math.random() * 10) * 0.5;
+            } else {
+                this.vx = -7;
+                this.vy = 0;
+            }
+            
+            this.shootTimer = (type === "DESTROYER") ? 100 : 60;
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.x < -100 || this.y < -100 || this.y > 600) this.markedForDeletion = true;
+
+            if (this.type === "TIE") {
+                this.y += Math.sin(frame * 0.05) * 2;
+                this.shootTimer--;
+                if (this.shootTimer <= 0) {
+                    this.shootTimer = 80; 
+                    bullets.push(new Bullet(this.x, this.y + 20, -9, 0, "ENEMY", C_LASER_GREEN));
+                }
+            }
+            else if (this.type === "DESTROYER") {
+                this.shootTimer--;
+                if (this.shootTimer <= 0) {
+                    this.shootTimer = 40; 
+                    bullets.push(new Bullet(this.x, this.y + 10, -10, 0, "ENEMY", C_LASER_RED));
+                    bullets.push(new Bullet(this.x, this.y + 30, -10, 0, "ENEMY", C_LASER_RED));
+                }
+            }
+        }
+
+        draw(ctx) {
+            let cx = this.x + 20 * this.size; 
+            let cy = this.y + 20 * this.size;
+
+            if (this.type === "METEOR") {
+                ctx.fillStyle = "#8B4513"; // Brown Rock
+                ctx.beginPath();
+                ctx.arc(cx, cy, 20 * this.size, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#654321";
+                ctx.beginPath(); ctx.arc(cx - 8*this.size, cy - 5*this.size, 5*this.size, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 6*this.size, cy + 8*this.size, 4*this.size, 0, Math.PI*2); ctx.fill();
+            } 
+            else if (this.type === "DESTROYER") {
+                // IMPERIAL STAR DESTROYER
+                ctx.fillStyle = "#7f8c8d"; // Lead/Grey
+                ctx.beginPath();
+                // Triangle pointing left
+                ctx.moveTo(cx - 40, cy);        
+                ctx.lineTo(cx + 40, cy - 25);   
+                ctx.lineTo(cx + 40, cy + 25);   
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = "#95a5a6";
+                ctx.beginPath();
+                ctx.moveTo(cx - 30, cy);
+                ctx.lineTo(cx + 35, cy - 20);
+                ctx.lineTo(cx + 35, cy + 20);
+                ctx.fill();
+
+                ctx.fillStyle = "#555";
+                ctx.fillRect(cx + 10, cy - 10, 15, 8);
+                
+                ctx.fillStyle = "#ff4444"; // Red Engine Glow
+                ctx.beginPath(); ctx.arc(cx + 42, cy - 10, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 42, cy + 10, 4, 0, Math.PI*2); ctx.fill();
+            }
+            else {
+                drawTie(ctx, this.x, this.y, 0.8);
+            }
+        }
+    }
+
+    class Player {
+        constructor(id, x, y, color) {
+            this.id = id;
+            this.x = x;
+            this.y = y;
+            this.w = 30;
+            this.h = 50;
+            this.vx = 0;
+            this.vy = 0;
+            this.color = color;
+            this.hp = 6; 
+            this.forceMeter = 100; 
+            this.grounded = false;
+            this.facingRight = true;
+            this.state = "IDLE"; 
+            this.hairColor = (id === 1) ? C_BLONDE : C_REDHEAD;
+            this.invulnerable = 0;
+            this.attackTimer = 0;
+            this.weaponLevel = 1; 
+            this.younglings = [];
+            this.history = []; 
+            
+            // Ship specific
+            this.shipShield = 0; 
+            this.shipMissiles = 1;
+        }
+
+        updatePlatformer() {
+            if (this.hp <= 0) return;
+            this.history.unshift({x: this.x, y: this.y, facingRight: this.facingRight, state: this.state});
+            if (this.history.length > 300) this.history.pop(); 
+
+            let left, right, jump, attack, block, useForce;
+            if (this.id === 1) {
+                left = keys['KeyA']; right = keys['KeyD']; jump = keys['KeyW'];
+                attack = keys['Space']; block = keys['KeyE']; useForce = keys['KeyQ'];
+            } else {
+                left = keys['ArrowLeft']; right = keys['ArrowRight']; jump = keys['ArrowUp'];
+                attack = keys['Numpad0']; block = keys['Numpad1']; useForce = keys['Numpad2'];
+            }
+
+            if (this.grounded) {
+                 if (Math.abs(this.vx) > 0.5) this.state = "RUN";
+                 else this.state = "IDLE";
+            } else {
+                this.state = "JUMP";
+            }
+
+            if (frame % 60 === 0 && this.forceMeter < 100) this.forceMeter += 1;
+
+            if (block && this.grounded) {
+                this.state = "BLOCK";
+                this.vx = 0;
+            } else {
+                if (useForce && this.attackTimer === 0 && this.forceMeter >= 25) {
+                    this.attackTimer = 20;
+                    this.forceMeter -= 25;
+                    this.state = "ATTACK"; 
+                    spawnForceWave(this);
+                }
+
+                if (attack && this.attackTimer === 0) {
+                    this.attackTimer = 15;
+                    this.state = "ATTACK";
+                    checkMeleeAttack(this);
+                }
+                if (this.attackTimer > 0) {
+                    if(this.state !== "BLOCK") this.state = "ATTACK";
+                    this.attackTimer--;
+                }
+
+                if (left) { this.vx = -5; this.facingRight = false; }
+                else if (right) { this.vx = 5; this.facingRight = true; }
+                else { this.vx *= 0.8; }
+
+                if (jump && this.grounded) {
+                    this.vy = -15;
+                    this.grounded = false;
+                }
+            }
+
+            this.vy += 0.8; 
+            this.x += this.vx;
+            this.y += this.vy;
+
+            this.grounded = false;
+            if (this.y + this.h > 400) { this.y = 400 - this.h; this.vy = 0; this.grounded = true; }
+            
+            platforms.forEach(p => {
+                if (this.vy >= 0 && this.y + this.h <= p.y + p.h && this.y + this.h + this.vy >= p.y &&
+                    this.x + this.w > p.x && this.x < p.x + p.w) {
+                    this.y = p.y - this.h; this.vy = 0; this.grounded = true;
+                }
+            });
+
+            if (this.x < cameraX) this.x = cameraX;
+            if (this.invulnerable > 0) this.invulnerable--;
+
+            this.younglings.forEach((kid, index) => {
+                let delay = (index + 1) * 15;
+                if (this.history[delay]) {
+                    kid.x = this.history[delay].x;
+                    kid.y = this.history[delay].y;
+                    kid.facingRight = this.history[delay].facingRight;
+                    kid.isMoving = (Math.abs(kid.x - (this.history[delay+1]?.x || kid.x)) > 0.1);
+                }
+            });
+        }
+
+        updateShip() {
+            if (this.hp <= 0) return;
+            
+            let up, down, left, right, shoot, shieldBtn, missileBtn;
+            if (this.id === 1) {
+                up = keys['KeyW']; down = keys['KeyS']; left = keys['KeyA']; right = keys['KeyD'];
+                shoot = keys['Space'];
+                shieldBtn = keys['KeyE'];
+                missileBtn = keys['KeyQ'];
+            } else {
+                up = keys['ArrowUp']; down = keys['ArrowDown']; left = keys['ArrowLeft']; right = keys['ArrowRight'];
+                shoot = keys['Numpad0'];
+                shieldBtn = keys['Numpad1'];
+                missileBtn = keys['Numpad2'];
+            }
+
+            // Movement
+            this.vx = 0; this.vy = 0;
+            if (up) this.vy = -6;
+            if (down) this.vy = 6;
+            if (left) this.vx = -6;
+            if (right) this.vx = 6;
+
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // Bounds
+            if (this.x < 0) this.x = 0;
+            if (this.x > 850) this.x = 850;
+            if (this.y < 0) this.y = 0;
+            if (this.y > 450) this.y = 450;
+
+            // --- ABILITIES ---
+            // Shield Toggle
+            if (shieldBtn && !this.shieldKeyPressed) {
+                if (this.shipShield > 0) {
+                    this.shieldActive = !this.shieldActive;
+                }
+                this.shieldKeyPressed = true;
+            }
+            if (!shieldBtn) this.shieldKeyPressed = false;
+
+            // Missile Fire
+            if (missileBtn && !this.missileKeyPressed && this.shipMissiles > 0) {
+                this.shipMissiles--;
+                bullets.push(new ShipMissile(this.x + 20, this.y + 20));
+                this.missileKeyPressed = true;
+            }
+            if (!missileBtn) this.missileKeyPressed = false;
+
+
+            // Normal Shoot
+            if (shoot && this.attackTimer === 0) {
+                let fireRate = 15;
+                if (this.weaponLevel >= 4) fireRate = 8; 
+
+                this.attackTimer = fireRate;
+                let bx = this.x + 40;
+                let by = this.y + 25;
+
+                if (this.weaponLevel === 1) {
+                    bullets.push(new Bullet(bx, by, 12, 0, "PLAYER", this.color));
+                } else if (this.weaponLevel === 2) {
+                    bullets.push(new Bullet(bx, by - 10, 12, 0, "PLAYER", this.color));
+                    bullets.push(new Bullet(bx, by + 10, 12, 0, "PLAYER", this.color));
+                } else if (this.weaponLevel === 3) {
+                    bullets.push(new Bullet(bx, by, 12, 0, "PLAYER", this.color));
+                    bullets.push(new Bullet(bx, by, 12, -3, "PLAYER", this.color));
+                    bullets.push(new Bullet(bx, by, 12, 3, "PLAYER", this.color));
+                } else if (this.weaponLevel >= 4) {
+                    bullets.push(new Bullet(bx, by, 15, 0, "PLAYER", this.color)); 
+                    bullets.push(new Bullet(bx, by, 12, -6, "PLAYER", this.color)); 
+                    bullets.push(new Bullet(bx, by, 12, 6, "PLAYER", this.color));  
+                    bullets.push(new Bullet(this.x, by, -8, 0, "PLAYER", this.color)); 
+                }
+            }
+            if (this.attackTimer > 0) this.attackTimer--;
+            if (this.invulnerable > 0) this.invulnerable--;
+        }
+
+        draw(ctx, camX) {
+            if (this.hp <= 0) return;
+            if (this.invulnerable > 0 && Math.floor(frame / 4) % 2 === 0) return;
+
+            if (gameMode === "PLATFORMER") {
+                this.younglings.forEach(kid => kid.draw(ctx, camX));
+                this.drawHuman(ctx, camX);
+            }
+            else this.drawShip(ctx);
+        }
+
+        drawHuman(ctx, camX) {
+            let drawX = this.x - camX;
+            let cx = drawX + 15;
+            let legOffset = (this.state === "RUN") ? Math.sin(frame * 0.5) * 6 : 0;
+            // Animation 1: Body Bobbing while running
+            let bobY = (this.state === "RUN") ? Math.abs(Math.sin(frame * 0.5)) * 3 : 0;
+
+            ctx.save(); 
+
+            if (this.state === "JUMP") {
+                ctx.translate(cx, this.y + 25);
+                let dir = this.facingRight ? 1 : -1;
+                ctx.rotate(frame * 0.3 * dir);
+                ctx.translate(-cx, -(this.y + 25));
+            }
+
+            const C_ROBE_DARK = "#5C4033"; 
+            const C_TUNIC_LIGHT = "#D2B48C"; 
+            const C_BELT = "#3E2723"; 
+            const C_BOOTS = "#281912"; 
+
+            // Head (bobbing)
+            ctx.fillStyle = "#ffccaa"; 
+            ctx.beginPath(); ctx.arc(cx, this.y + 8 + bobY, 7, 0, Math.PI*2); ctx.fill();
+
+            // Hair (bobbing)
+            ctx.fillStyle = this.hairColor; 
+            ctx.beginPath(); ctx.arc(cx, this.y + 6 + bobY, 8, Math.PI, 0); ctx.fill();
+            ctx.fillRect(cx - 8, this.y + 6 + bobY, 16, 8); 
+            ctx.beginPath(); ctx.moveTo(cx-8, this.y+6+bobY); ctx.lineTo(cx-4, this.y+10+bobY); ctx.lineTo(cx+4, this.y+10+bobY); ctx.lineTo(cx+8, this.y+6+bobY); ctx.fill();
+
+            // Body (bobbing)
+            ctx.fillStyle = C_TUNIC_LIGHT;
+            ctx.fillRect(cx - 6, this.y + 15 + bobY, 12, 20);
+
+            ctx.fillStyle = C_ROBE_DARK;
+            ctx.fillRect(cx - 9, this.y + 15 + bobY, 4, 20); 
+            ctx.fillRect(cx + 5, this.y + 15 + bobY, 4, 20); 
+            
+            ctx.fillStyle = C_BELT;
+            ctx.fillRect(cx - 9, this.y + 28 + bobY, 18, 4);
+            ctx.fillStyle = "#ccc"; ctx.fillRect(cx - 2, this.y + 28 + bobY, 4, 4);
+
+            // Legs (Not bobbing, attached to ground/body logic)
+            ctx.strokeStyle = C_ROBE_DARK; ctx.lineWidth = 6; ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cx - 3, this.y + 35 + bobY); ctx.lineTo(cx - 3 - legOffset, this.y + 48);
+            ctx.moveTo(cx + 3, this.y + 35 + bobY); ctx.lineTo(cx + 3 + legOffset, this.y + 48);
+            ctx.stroke();
+
+            ctx.fillStyle = C_TUNIC_LIGHT;
+            ctx.fillRect(cx - 4, this.y + 32 + bobY, 8, 8);
+
+            ctx.fillStyle = C_BOOTS;
+            ctx.beginPath(); 
+            ctx.arc(cx - 3 - legOffset, this.y + 48, 4, 0, Math.PI*2);
+            ctx.arc(cx + 3 + legOffset, this.y + 48, 4, 0, Math.PI*2);
+            ctx.fill();
+
+            let handX = cx + (this.facingRight ? 12 : -12);
+            let handY = this.y + 25 + bobY;
+            
+            ctx.strokeStyle = C_ROBE_DARK; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(cx, this.y + 18 + bobY); ctx.lineTo(handX, handY); ctx.stroke();
+
+            ctx.fillStyle = "#ffccaa";
+            ctx.beginPath(); ctx.arc(handX, handY, 3, 0, Math.PI*2); ctx.fill();
+
+            ctx.strokeStyle = "#333"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(handX, handY); 
+            
+            // Animation 2: Saber Swing Arc
+            let bladeTipX = handX, bladeTipY = handY;
+            if (this.state === "ATTACK") {
+                // Calculate progress 0 to 1 based on timer (15 down to 0)
+                let progress = 1 - (this.attackTimer / 15);
+                let startAngle = this.facingRight ? -Math.PI/2 : -Math.PI/2; // Start high
+                let endAngle = this.facingRight ? 0 : Math.PI; // End low forward
+                
+                // Interpolate angle
+                // Simple swing: -45 deg to +45 deg relative to forward
+                let swingRange = Math.PI / 1.5;
+                let baseAngle = this.facingRight ? 0 : Math.PI;
+                let currentAngle = baseAngle - (this.facingRight ? 1 : -1) * (swingRange/2) + (this.facingRight ? 1 : -1) * progress * swingRange;
+                
+                let saberLen = 40;
+                bladeTipX = handX + Math.cos(currentAngle) * saberLen;
+                bladeTipY = handY + Math.sin(currentAngle) * saberLen;
+
+                // Draw Blur/Motion
+                ctx.strokeStyle = this.color;
+                ctx.globalAlpha = 0.5;
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(handX, handY);
+                ctx.lineTo(bladeTipX, bladeTipY);
+                ctx.stroke();
+                ctx.globalAlpha = 1.0;
+
+                ctx.strokeStyle = "white"; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bladeTipX, bladeTipY); ctx.stroke();
+
+            } else if (this.state === "BLOCK") {
+                bladeTipX = handX + (this.facingRight ? 10 : -10); bladeTipY = handY - 30; 
+                ctx.strokeStyle = this.color; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bladeTipX, bladeTipY); ctx.stroke();
+                ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.stroke();
+            } else {
+                // Idle stance
+                bladeTipX = handX + (this.facingRight ? 15 : -15); bladeTipY = handY + 10;
+                ctx.strokeStyle = this.color; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(bladeTipX, bladeTipY); ctx.stroke();
+                ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1; ctx.stroke();
+            }
+            
+            if (this.state === "BLOCK") {
+                ctx.strokeStyle = "rgba(100, 200, 255, 0.4)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(cx + (this.facingRight?10:-10), this.y + 25, 25, -Math.PI/2, Math.PI/2, !this.facingRight);
+                ctx.stroke();
+            }
+
+            ctx.restore(); 
+        }
+
+        drawShip(ctx) {
+            let cx = this.x + 25;
+            let cy = this.y + 25;
+            
+            // Shield Effect
+            if (this.shieldActive && this.shipShield > 0) {
+                ctx.save();
+                ctx.strokeStyle = `rgba(0, 200, 255, ${this.shipShield / 5})`; // Fade based on health
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 35, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = `rgba(0, 100, 255, 0.1)`;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Wings (Angled panels)
+            ctx.fillStyle = "#f1c40f"; 
+            
+            // Top Wing
+            ctx.beginPath();
+            ctx.moveTo(cx - 10, cy - 5);
+            ctx.lineTo(cx + 20, cy - 20);
+            ctx.lineTo(cx + 30, cy - 15);
+            ctx.lineTo(cx + 10, cy);
+            ctx.fill();
+            
+            // Bottom Wing
+            ctx.beginPath();
+            ctx.moveTo(cx - 10, cy + 5);
+            ctx.lineTo(cx + 20, cy + 20);
+            ctx.lineTo(cx + 30, cy + 15);
+            ctx.lineTo(cx + 10, cy);
+            ctx.fill();
+            
+            // Wing Details
+            ctx.fillStyle = "#7f8c8d";
+            ctx.beginPath(); ctx.moveTo(cx, cy-10); ctx.lineTo(cx+15, cy-18); ctx.lineTo(cx+20, cy-15); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(cx, cy+10); ctx.lineTo(cx+15, cy+18); ctx.lineTo(cx+20, cy+15); ctx.fill();
+
+            // Cockpit
+            ctx.fillStyle = "#95a5a6"; 
+            ctx.beginPath(); ctx.arc(cx - 5, cy, 12, 0, Math.PI*2); ctx.fill();
+            
+            // Glass
+            ctx.fillStyle = "#34495e";
+            ctx.beginPath(); ctx.arc(cx - 3, cy, 7, 0, Math.PI*2); ctx.fill();
+            
+            // Engine Glow
+            ctx.fillStyle = "#3498db"; 
+            ctx.beginPath(); ctx.arc(cx - 15, cy, 5, 0, Math.PI*2); ctx.fill();
+            
+            // R2 unit head
+            ctx.fillStyle = "#ccc";
+            ctx.beginPath(); ctx.arc(cx - 8, cy - 8, 3, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "blue"; ctx.fillRect(cx-9, cy-9, 2, 1);
+        }
+    }
+
+
+    /** 3. GLOBAL FUNCTIONS & INIT */
+
+    window.startGame = function(n) {
+        playerCount = n;
+        players = [];
+        entities = []; 
+        bullets = [];
+        particles = [];
+        platforms = [];
+        floatingTexts = [];
+        screenShake = 0;
+        
+        players.push(new Player(1, 100, 300, C_LASER_GREEN));
+        if (n === 2) players.push(new Player(2, 50, 300, C_LASER_BLUE));
+        
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('records-screen').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('victory-screen').classList.add('hidden');
+        
+        if(n === 2) document.getElementById('p2-stats').style.display = 'block';
+        
+        showStory(0);
+        
+        stars = [];
+        for(let i=0; i<50; i++) stars.push({x: Math.random()*900, y: Math.random()*500, s: Math.random()*2});
+
+        requestAnimationFrame(loop);
+    };
+
+    window.showRecords = function() {
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('records-screen').classList.remove('hidden');
+        let list = document.getElementById('records-list');
+        let records = JSON.parse(localStorage.getItem('sw_saga_records')) || [];
+        list.innerHTML = records.length ? records.map((r,i) => `<p>${i+1}. ${r.name} - ${r.score}</p>`).join('') : "<p>NO RECORDS</p>";
+    };
+    
+    window.backToMenu = function() {
+        gameState = "MENU";
+        ['gameover-screen', 'victory-screen', 'records-screen', 'level-screen', 'story-screen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('menu-screen').classList.remove('hidden');
+        ctx.fillStyle = C_BG_SKY; ctx.fillRect(0,0,900,500);
+    };
+
+    window.nextStoryLevel = function() {
+        document.getElementById('story-screen').classList.add('hidden');
+        if (nextLevelPending > 5) {
+            window.backToMenu();
+        } else {
+            initLevel(nextLevelPending);
+        }
+    };
+    
+    window.startLevel = function() { 
+        document.getElementById('level-screen').classList.add('hidden');
+        gameState = "PLAYING";
+    };
+
+    window.saveScore = function(type) {
+        let inputId = type === 'victory' ? 'victory-name' : 'player-name';
+        let name = document.getElementById(inputId).value.toUpperCase() || "JEDI";
+        let records = JSON.parse(localStorage.getItem('sw_saga_records')) || [];
+        records.push({name: name, score: score});
+        records.sort((a, b) => b.score - a.score);
+        localStorage.setItem('sw_saga_records', JSON.stringify(records.slice(0, 5)));
+        window.backToMenu();
+    };
+
+    function showStory(id) {
+        let story = STORY_DATA[id];
+        if (!story) {
+            initLevel(id + 1);
+            return;
+        }
+        
+        gameState = "STORY";
+        crawlY = 500; 
+        
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('level-screen').classList.add('hidden');
+        document.getElementById('story-screen').classList.remove('hidden');
+        
+        document.getElementById('story-title').innerText = story.title;
+        document.getElementById('story-content').innerText = story.text;
+        
+        let imgEl = document.getElementById('story-img');
+        if (BASE64_IMG_ANDREA) {
+            imgEl.src = BASE64_IMG_ANDREA;
+            imgEl.style.display = 'block';
+        } else {
+            imgEl.style.display = 'none';
+        }
+        
+        nextLevelPending = id + 1; 
+    }
+
+    function initLevel(lvl) {
+        currentLevel = lvl;
+        gameState = "LEVEL_INTRO";
+        document.getElementById('hud').classList.remove('hidden');
+        
+        players.forEach(p => { 
+            p.hp = 6; 
+            p.forceMeter = 100; 
+            p.x = 100; 
+            p.y = 200; 
+            p.vx=0; 
+            p.vy=0; 
+            p.younglings = []; 
+            p.history = [];
+            p.weaponLevel = 1; 
+            p.shipShield = 0;
+            p.shipMissiles = 1;
+            p.shieldActive = false;
+        });
+        entities = [];
+        bullets = [];
+        platforms = [];
+        particles = [];
+        floatingTexts = [];
+        cameraX = 0;
+        levelProgress = 0;
+        frame = 0;
+        
+        let introTitle = "";
+        let introDesc = "";
+        
+        if (lvl === 1) {
+            gameMode = "PLATFORMER";
+            levelTarget = 6000;
+            entities.push(new YodaObjective(levelTarget - 100));
+            generatePlatformerLevel("KLANKER");
+            introTitle = "NIVEL 1: TATOOINE";
+            introDesc = "Rescata al Maestro Yoda de los Klankers\ny escapa en la nave.";
+        } else if (lvl === 2) {
+            gameMode = "SHIP";
+            levelTarget = 4000;
+            introTitle = "NIVEL 2: CAMPO DE ASTEROIDES";
+            introDesc = "Navega hacia Coruscant.\nDestruye los meteoritos (ESPACIO).";
+        } else if (lvl === 3) {
+            gameMode = "PLATFORMER";
+            levelTarget = 7000;
+            generatePlatformerLevel("KLANKER");
+            introTitle = "NIVEL 3: CORUSCANT";
+            introDesc = "Llega al Templo Jedi.\nLa ciudad está llena de enemigos.";
+        } else if (lvl === 4) {
+            gameMode = "PLATFORMER";
+            levelTarget = 12000; 
+            generatePlatformerLevel("TROOPER");
+            
+            let x = 600;
+            while(x < levelTarget - 500) {
+                if(Math.random() > 0.4) { 
+                    entities.push(new Youngling(x, 400 - 30));
+                }
+                x += 300 + Math.random() * 400; 
+            }
+
+            entities.push(new Anakin(-200, 300));
+            introTitle = "NIVEL 4: ORDEN 66";
+            introDesc = "¡HUYE DE VADER! ¡LA 501 ATACA!\nCorre y salva a los niños. ¡NO TE DETENGAS!";
+        } else if (lvl === 5) {
+            gameMode = "SHIP";
+            levelTarget = 5000;
+            introTitle = "NIVEL 5: ESCAPE A LA TIERRA";
+            introDesc = "Sobrevive al bloqueo Imperial.\nLlega al planeta lejano.";
+        }
+        
+        showLevelIntro(introTitle, introDesc);
+    }
+
+    function showLevelIntro(title, desc) {
+        document.getElementById('level-screen').classList.remove('hidden');
+        document.getElementById('level-title').innerText = title;
+        document.getElementById('level-desc').innerText = desc;
+        document.getElementById('level-display').innerText = title.split(":")[0];
+        
+        let descEl = document.getElementById('level-desc');
+        if (title.includes("ORDEN 66")) {
+            descEl.classList.add("warning-text");
+        } else {
+            descEl.classList.remove("warning-text");
+        }
+    }
+
+    function generatePlatformerLevel(enemyType) {
+        let x = 400;
+        let spawnRate = (currentLevel >= 3) ? 0.2 : 0.3;
+        
+        if (currentLevel === 3) spawnRate = 0.6; // High density for Coruscant
+        if (currentLevel === 4) spawnRate = 0.5; // Order 66
+        
+        while (x < levelTarget - 300) {
+            if (Math.random() > 0.4) {
+                let w = 100 + Math.random() * 150;
+                let py = 250 + Math.random() * 100;
+                platforms.push({x: x, y: py, w: w, h: 20});
+                
+                if (Math.random() > 1 - spawnRate) entities.push(new GroundEnemy(x + w/2, py - 45, enemyType));
+                
+                if (Math.random() > 0.7) entities.push(new HeartItem(x + w/2, py - 30));
+
+                if(currentLevel === 4 && Math.random() > 0.6) {
+                     entities.push(new Youngling(x + w/2, py - 30));
+                }
+            }
+            else {
+                if (currentLevel === 4 && Math.random() > 0.7) {
+                    entities.push(new GroundEnemy(x, 400 - 45, enemyType));
+                    entities.push(new GroundEnemy(x + 40, 400 - 45, enemyType));
+                } else {
+                    entities.push(new GroundEnemy(x, 400 - 45, enemyType));
+                }
+                
+                if (Math.random() > 0.8) entities.push(new HeartItem(x + 50, 400 - 30));
+            }
+            x += 200 + Math.random() * 150;
+        }
+    }
+    
+    function drawDomeHouse(ctx, x, groundY) {
+        ctx.fillStyle = "#d2b48c";
+        ctx.beginPath(); ctx.arc(x, groundY, 60, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#3e2723";
+        ctx.beginPath(); ctx.arc(x, groundY, 20, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#b08d55";
+        ctx.fillRect(x - 80, groundY - 40, 40, 40);
+    }
+
+    function drawVaporator(ctx, x, groundY) {
+        ctx.fillStyle = "#888";
+        ctx.fillRect(x - 5, groundY - 120, 10, 120);
+        ctx.fillRect(x - 10, groundY - 100, 20, 15);
+        ctx.fillRect(x - 10, groundY - 40, 20, 20);
+        ctx.fillRect(x - 1, groundY - 140, 2, 20);
+    }
+
+    function drawTie(ctx, x, y, scale) {
+        ctx.fillStyle = "#ccc";
+        ctx.fillRect(x, y, 4*scale, 20*scale); 
+        ctx.fillRect(x + 16*scale, y, 4*scale, 20*scale);
+        ctx.beginPath(); ctx.arc(x + 10*scale, y + 10*scale, 5*scale, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle="#ccc"; ctx.beginPath(); ctx.moveTo(x+4*scale, y+10*scale); ctx.lineTo(x+16*scale, y+10*scale); ctx.stroke();
+    }
+    
+    function drawJediTemple(ctx, cameraX, frame) {
+        // Dark moody background
+        let grd = ctx.createLinearGradient(0, 0, 0, 500);
+        grd.addColorStop(0, "#2c1e1e"); // Dark reddish brown
+        grd.addColorStop(1, "#5d4037"); // Lighter brown
+        ctx.fillStyle = grd;
+        ctx.fillRect(0,0,900,500);
+        
+        // Huge Columns in background
+        ctx.fillStyle = "#3e2723"; // Column color
+        for(let i=0; i<20; i++) {
+            let x = (i*300) - (cameraX * 0.1 % 3000); // Slower parallax
+            if(x < -100) x+= 3000;
+            ctx.fillRect(x, 50, 60, 450);
+            
+            // Column detail
+            ctx.fillStyle = "#4e342e";
+            ctx.fillRect(x+10, 50, 40, 450);
+            ctx.fillStyle = "#3e2723";
+        }
+        
+        // Statues (Simple silhouettes)
+        ctx.fillStyle = "#261a1a";
+        for(let i=0; i<10; i++) {
+            let x = (i*600 + 150) - (cameraX * 0.1 % 6000);
+            if(x < -100) x+= 6000;
+            
+            // Base
+            ctx.fillRect(x-20, 350, 40, 50);
+            // Body
+            ctx.fillRect(x-10, 250, 20, 100);
+            // Head
+            ctx.beginPath(); ctx.arc(x, 240, 15, 0, Math.PI*2); ctx.fill();
+        }
+        
+        // Fire at bottom
+        ctx.fillStyle = "rgba(255, 69, 0, 0.4)";
+        for(let k=0; k<10; k++) {
+            let fx = (k*100) + Math.sin(frame*0.1 + k)*20;
+            let fy = 400 - Math.abs(Math.sin(frame*0.1 + k)*50);
+            ctx.beginPath();
+            ctx.moveTo(fx, 400);
+            ctx.lineTo(fx+20, fy);
+            ctx.lineTo(fx+40, 400);
+            ctx.fill();
+        }
+        
+        // Floor
+        ctx.fillStyle = "#4e342e";
+        ctx.fillRect(0, 400, 900, 100);
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(0, 410, 900, 5); // Detail line
+    }
+
+    function drawBackgroundBattle(ctx, frame) {
+        for(let i=0; i<3; i++) {
+            // Offset each battle group
+            let offsetX = (frame * 2 + i * 300) % 1200; 
+            let y = 100 + i * 60;
+            
+            // Separatist Ship (Vulture Droid - being chased)
+            let sepX = offsetX + 200;
+            ctx.fillStyle = "#444";
+            // Vertical body
+            ctx.beginPath();
+            ctx.moveTo(sepX, y);
+            ctx.lineTo(sepX-5, y+10);
+            ctx.lineTo(sepX+5, y+10);
+            ctx.fill();
+            // Legs/Wings
+            ctx.strokeStyle = "#444"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(sepX, y+5); ctx.lineTo(sepX-8, y+15); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(sepX, y+5); ctx.lineTo(sepX+8, y+15); ctx.stroke();
+            
+            // Republic Ship (ARC-170 - chasing)
+            let repX = offsetX;
+            ctx.fillStyle = "#eee";
+            // Main fuselage
+            ctx.fillRect(repX, y+5, 20, 4);
+            // Wings
+            ctx.fillStyle = "#800000"; // Dark Red markings
+            ctx.beginPath(); ctx.moveTo(repX+5, y+7); ctx.lineTo(repX-5, y-5); ctx.lineTo(repX+10, y+7); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(repX+5, y+7); ctx.lineTo(repX-5, y+20); ctx.lineTo(repX+10, y+7); ctx.fill();
+            
+            // Lasers
+            if (frame % 20 < 10) {
+                // Republic firing Green/Blue
+                ctx.fillStyle = "#0f0";
+                ctx.fillRect(repX + 25, y + 5, 10, 2);
+                ctx.fillRect(repX + 35, y + 7, 10, 2);
+            } else {
+                // Separatist firing Red backwards sometimes
+                ctx.fillStyle = "#f00";
+                ctx.fillRect(sepX - 15, y + 8, 8, 2);
+            }
+        }
+    }
+
+    function drawBackground() {
+        if (currentLevel === 4) {
+            drawJediTemple(ctx, cameraX, frame);
+            return;
+        }
+        
+        if (currentLevel === 1) { 
+            let grd = ctx.createLinearGradient(0, 0, 0, 500);
+            grd.addColorStop(0, "#ffb347"); 
+            grd.addColorStop(1, "#ffd194"); 
+            ctx.fillStyle = grd;
+            ctx.fillRect(0,0,900,500);
+
+            ctx.fillStyle = "#fff"; 
+            ctx.beginPath(); ctx.arc(650, 100, 40, 0, Math.PI*2); ctx.fillStyle = "#ffecd2"; ctx.fill();
+            ctx.beginPath(); ctx.arc(720, 140, 30, 0, Math.PI*2); ctx.fillStyle = "#fcb69f"; ctx.fill();
+
+            ctx.fillStyle = "#c19a6b";
+            ctx.beginPath();
+            ctx.moveTo(0, 500);
+            for(let i=0; i<=900; i+=50) {
+                 ctx.lineTo(i, 300 + Math.sin((i + cameraX * 0.5) * 0.01) * 50);
+            }
+            ctx.lineTo(900, 500);
+            ctx.fill();
+
+            ctx.fillStyle = "#e6d5b8"; 
+            ctx.fillRect(0, 400, 900, 100);
+
+            for(let x = 0; x < levelTarget; x += 600) {
+                let drawX = x - cameraX;
+                if (drawX > -200 && drawX < 1100) {
+                    if (x % 1200 === 0) {
+                        drawDomeHouse(ctx, drawX, 400); 
+                    } else {
+                        drawVaporator(ctx, drawX, 400);
+                    }
+                }
+            }
+        } 
+        else if (currentLevel === 2) { 
+            ctx.fillStyle = "#1a1a2e"; 
+            ctx.fillRect(0,0,900,500);
+
+            ctx.fillStyle = "#fff";
+            stars.forEach(s => {
+                let sx = (s.x - (levelProgress * s.s)) % 900;
+                if (sx < 0) sx += 900;
+                ctx.fillRect(sx, s.y, 2, 2);
+            });
+            
+            if (levelProgress > levelTarget - 1000) {
+                let approach = (levelProgress - (levelTarget-1000)) / 1000; 
+                let cx = 450;
+                let cy = 250;
+                let r = 100 + approach * 200; 
+
+                let grd = ctx.createRadialGradient(cx, cy, r*0.8, cx, cy, r*1.2);
+                grd.addColorStop(0, "rgba(200, 150, 50, 0)"); 
+                grd.addColorStop(0.5, "rgba(180, 160, 140, 0.3)"); 
+                grd.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = grd;
+                ctx.beginPath(); ctx.arc(cx, cy, r*1.3, 0, Math.PI*2); ctx.fill();
+
+                ctx.fillStyle = "#2a2a2a"; 
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+
+                ctx.save();
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
+
+                ctx.fillStyle = "#4a4a4a";
+                ctx.beginPath();
+                ctx.rect(cx - r, cy - r*0.2, 2*r, r*0.4); 
+                ctx.rect(cx - r*0.5, cy - r*0.6, r, r*0.3);
+                ctx.rect(cx - r*0.6, cy + r*0.3, r*1.2, r*0.4);
+                ctx.fill();
+                
+                ctx.fillStyle = "rgba(255, 200, 100, 0.8)";
+                for(let i=0; i<150; i++) {
+                    let ang = (i * 137.5) * (Math.PI / 180); 
+                    let dist = Math.sqrt((i + 0.5) / 150) * r * 0.9;
+                    let lx = cx + dist * Math.cos(ang);
+                    let ly = cy + dist * Math.sin(ang);
+                    ctx.fillRect(lx, ly, 1.5, 1.5);
+                }
+
+                ctx.restore();
+
+                let shadowGrd = ctx.createRadialGradient(cx - r*0.5, cy - r*0.5, r*0.5, cx, cy, r);
+                shadowGrd.addColorStop(0, "rgba(0,0,0,0)");
+                shadowGrd.addColorStop(1, "rgba(0,0,0,0.85)");
+                ctx.fillStyle = shadowGrd;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+            }
+        }
+        else if (currentLevel === 5) { 
+            ctx.fillStyle = "#000011"; 
+            ctx.fillRect(0,0,900,500);
+
+            ctx.fillStyle = "#fff";
+            stars.forEach(s => {
+                let sx = (s.x - (levelProgress * s.s)) % 900;
+                if (sx < 0) sx += 900;
+                if(Math.random() > 0.9) ctx.globalAlpha = 0.5;
+                ctx.fillRect(sx, s.y, 2, 2);
+                ctx.globalAlpha = 1.0;
+            });
+
+            if (levelProgress > levelTarget - 1000) { 
+                let approach = (levelProgress - (levelTarget-1000)) / 1000; 
+                let cx = 450;
+                let cy = 250;
+                let r = 100 + approach * 200; 
+
+                let grd = ctx.createRadialGradient(cx, cy, r*0.8, cx, cy, r*1.2);
+                grd.addColorStop(0, "rgba(0, 100, 255, 0)");
+                grd.addColorStop(0.5, "rgba(0, 150, 255, 0.3)");
+                grd.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = grd;
+                ctx.beginPath(); ctx.arc(cx, cy, r*1.3, 0, Math.PI*2); ctx.fill();
+
+                ctx.fillStyle = "#1a468c"; 
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+
+                ctx.fillStyle = "#2e7d32";
+                ctx.save();
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip(); 
+                
+                ctx.beginPath();
+                ctx.arc(cx - r*0.4, cy - r*0.2, r*0.5, 0, Math.PI*2);
+                ctx.arc(cx + r*0.3, cy + r*0.1, r*0.6, 0, Math.PI*2);
+                ctx.arc(cx - r*0.1, cy + r*0.5, r*0.4, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+                ctx.beginPath();
+                ctx.arc(cx + r*0.2, cy - r*0.3, r*0.3, 0, Math.PI*2);
+                ctx.arc(cx - r*0.5, cy + r*0.2, r*0.4, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.restore();
+
+                let shadowGrd = ctx.createRadialGradient(cx - r*0.5, cy - r*0.5, r*0.5, cx, cy, r);
+                shadowGrd.addColorStop(0, "rgba(0,0,0,0)");
+                shadowGrd.addColorStop(1, "rgba(0,0,0,0.8)");
+                ctx.fillStyle = shadowGrd;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+            }
+        }
+        else if (currentLevel === 3) { 
+            let grd = ctx.createLinearGradient(0, 0, 0, 500);
+            grd.addColorStop(0, "#2c3e50"); 
+            grd.addColorStop(1, "#fd746c"); 
+            ctx.fillStyle = grd;
+            ctx.fillRect(0,0,900,500);
+
+            drawBackgroundBattle(ctx, frame);
+
+            ctx.fillStyle = "#ffecd2";
+            ctx.beginPath(); ctx.arc(450, 300, 60, 0, Math.PI*2); ctx.fill();
+
+            ctx.fillStyle = "#2c2c54"; 
+            for(let i=0; i<15; i++) {
+                let h = 150 + Math.sin(i*132)*100;
+                let w = 80;
+                let x = (i*120) - (cameraX * 0.2 % 1200);
+                if (x < -100) x += 1200;
+                
+                ctx.fillRect(x, 500-h, w, h);
+                
+                ctx.fillStyle = "#f1c40f"; 
+                if(i%3===0) {
+                     for(let j=0; j<h; j+=20) {
+                         ctx.fillRect(x+10, 500-h+j, 5, 5);
+                         ctx.fillRect(x+30, 500-h+j, 5, 5);
+                     }
+                }
+                ctx.fillStyle = "#2c2c54"; 
+            }
+
+            ctx.fillStyle = "rgba(255, 69, 0, 0.5)"; 
+            ctx.beginPath(); ctx.arc(200 - (cameraX*0.2 % 900) + 450, 350, 40 + Math.sin(frame*0.1)*10, 0, Math.PI*2); ctx.fill();
+            
+            ctx.fillStyle = "rgba(50, 50, 50, 0.6)"; 
+            for(let k=0; k<5; k++) {
+                let sx = 200 - (cameraX*0.2 % 900) + 450 + Math.sin(frame*0.05 + k)*20;
+                let sy = 300 - (frame*2 + k*50) % 200;
+                ctx.beginPath(); ctx.arc(sx, sy, 30 + k*5, 0, Math.PI*2); ctx.fill();
+            }
+
+            ctx.fillStyle = "#1a1a1a";
+            ctx.fillRect(0, 400, 900, 100);
+            
+            let tx = levelTarget - 500 - cameraX;
+            if (tx > -200 && tx < 900) {
+                ctx.fillStyle = "#555";
+                ctx.beginPath(); ctx.moveTo(tx, 400); ctx.lineTo(tx+100, 200); ctx.lineTo(tx+200, 400); ctx.fill();
+                ctx.fillRect(tx+50, 250, 100, 150);
+            }
+        }
+    }
+    
+    function draw() {
+        if (currentLevel === 1) ctx.fillStyle = C_BG_SKY;
+        else if (currentLevel === 3) { }
+        else if (currentLevel === 4) { }
+        else if (currentLevel === 2 || currentLevel === 5) { }
+        else ctx.fillStyle = C_BG_SPACE;
+        
+        ctx.fillRect(0, 0, 900, 500);
+
+        // Screen Shake
+        ctx.save();
+        if(screenShake > 0) {
+            let dx = (Math.random() - 0.5) * screenShake;
+            let dy = (Math.random() - 0.5) * screenShake;
+            ctx.translate(dx, dy);
+        }
+
+        drawBackground();
+
+        if (gameMode === "PLATFORMER") {
+            ctx.strokeStyle = (currentLevel >= 3) ? "#888" : C_FG;
+            ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(900, 400); ctx.lineWidth = 2; ctx.stroke();
+            
+            ctx.save();
+            ctx.fillStyle = (currentLevel >= 3) ? "#444" : C_FG;
+            platforms.forEach(p => {
+                if (p.x > cameraX - 200 && p.x < cameraX + 1100) ctx.fillRect(p.x - cameraX, p.y, p.w, p.h);
+            });
+            
+            // Draw Younglings (dead ones first so they appear behind living)
+            entities.forEach(e => {
+                if (e instanceof Youngling && e.isDead) e.draw(ctx, cameraX);
+            });
+
+            entities.forEach(e => {
+                if (!(e instanceof Youngling && e.isDead)) e.draw(ctx, cameraX);
+            });
+            
+            // Draw floating texts
+            floatingTexts.forEach(ft => ft.draw(ctx, cameraX));
+
+            players.forEach(p => p.draw(ctx, cameraX));
+            bullets.forEach(b => b.draw(ctx, cameraX));
+            
+            ctx.restore();
+        } else {
+            entities.forEach(e => e.draw(ctx));
+            
+            // Draw floating texts
+            floatingTexts.forEach(ft => ft.draw(ctx, 0));
+
+            players.forEach(p => p.draw(ctx));
+            bullets.forEach(b => b.draw(ctx, 0));
+        }
+
+        particles.forEach(p => { ctx.fillStyle = p.color || "#fa0"; ctx.fillRect(p.x - (gameMode==="PLATFORMER"?cameraX:0), p.y, 4, 4); });
+        
+        ctx.restore();
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    function spawnExplosion(x, y, color) {
+        let c = color || "#fa0";
+        screenShake = 5;
+        for(let i=0; i<10; i++) {
+            particles.push({x:x, y:y, vx:(Math.random()-0.5)*10, vy:(Math.random()-0.5)*10, life:20, color:c});
+        }
+    }
+    function rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) {
+        return x2 < x1 + w1 && x2 + w2 > x1 && y2 < y1 + h1 && y2 + h2 > y1;
+    }
+    function updateUI() {
+        document.getElementById('score-display').innerText = "SCORE: " + score;
+        players.forEach(p => {
+            document.getElementById(`p${p.id}-hp`).innerText = "❤".repeat(p.hp);
+            document.getElementById(`p${p.id}-force`).innerText = Math.floor(p.forceMeter);
+            
+            if (currentLevel === 4) {
+                 document.getElementById(`p${p.id}-kids`).innerText = "KIDS: " + p.younglings.length;
+            } else if (gameMode === "SHIP") {
+                 let shipHud = document.getElementById(`p${p.id}-ship-hud`);
+                 if(shipHud) {
+                     shipHud.style.display = "inline";
+                     document.getElementById(`p${p.id}-shield`).innerText = p.shipShield;
+                     document.getElementById(`p${p.id}-missile`).innerText = p.shipMissiles;
+                 }
+                 document.getElementById(`p${p.id}-kids`).innerText = "";
+            } else {
+                 let shipHud = document.getElementById(`p${p.id}-ship-hud`);
+                 if(shipHud) shipHud.style.display = "none";
+                 document.getElementById(`p${p.id}-kids`).innerText = "";
+            }
+        });
+    }
+
+    function victory() {
+        gameState = "VICTORY";
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('victory-screen').classList.remove('hidden');
+        document.getElementById('victory-score').innerText = score;
+    }
+
+    function gameOver() {
+        gameState = "GAMEOVER";
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function saveScore(type) {
+        let inputId = type === 'victory' ? 'victory-name' : 'player-name';
+        let name = document.getElementById(inputId).value.toUpperCase() || "JEDI";
+        let records = JSON.parse(localStorage.getItem('sw_saga_records')) || [];
+        records.push({name: name, score: score});
+        records.sort((a, b) => b.score - a.score);
+        localStorage.setItem('sw_saga_records', JSON.stringify(records.slice(0, 5)));
+        window.backToMenu();
+    }
+
+    function backToMenu() {
+        gameState = "MENU";
+        ['gameover-screen', 'victory-screen', 'records-screen', 'level-screen', 'story-screen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('menu-screen').classList.remove('hidden');
+        ctx.fillStyle = C_BG_SKY; ctx.fillRect(0,0,900,500);
+    }
+    
+    function showRecords() {
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('records-screen').classList.remove('hidden');
+        let list = document.getElementById('records-list');
+        let records = JSON.parse(localStorage.getItem('sw_saga_records')) || [];
+        list.innerHTML = records.length ? records.map((r,i) => `<p>${i+1}. ${r.name} - ${r.score}</p>`).join('') : "<p>NO RECORDS</p>";
+    }
+
+    function checkMeleeAttack(player) {
+        let reach = 60;
+        let hitX = player.facingRight ? player.x + player.w : player.x - reach;
+        entities.forEach(e => {
+            if (e instanceof GroundEnemy && rectIntersect(hitX, player.y, reach, player.h, e.x, e.y, e.w, e.h)) {
+                if (e.type === "TROOPER") {
+                    if (!e.isKnockedDown && !e.isSleeping) {
+                        e.isKnockedDown = true;
+                        score += 100;
+                        floatingTexts.push(new FloatingText(e.x, e.y, "100", "#FFFF00"));
+                        player.forceMeter = Math.min(100, player.forceMeter + 20);
+                        spawnExplosion(e.x, e.y, "#aaa");
+                    } else if (e.isKnockedDown) {
+                        e.hp--;
+                        if(e.hp <= 0) {
+                            spawnExplosion(e.x, e.y);
+                            score += 100;
+                            floatingTexts.push(new FloatingText(e.x, e.y, "100", "#FFFF00"));
+                        }
+                    }
+                } else {
+                    e.hp--;
+                    if(e.hp <= 0) {
+                        spawnExplosion(e.x, e.y);
+                        score += 100;
+                        floatingTexts.push(new FloatingText(e.x, e.y, "100", "#FFFF00"));
+                        player.forceMeter = Math.min(100, player.forceMeter + 20);
+                    }
+                }
+            }
+            if (e instanceof Anakin && rectIntersect(hitX, player.y, reach, player.h, e.x, e.y, e.w, e.h)) {
+                e.vx = player.facingRight ? 10 : -10; 
+                spawnExplosion(e.x, e.y - 20, "#fff"); 
+            }
+        });
+    }
+
+    function spawnForceWave(player) {
+        // Fix #1: Spawn slightly higher (y - 15) to hit grounded enemies correctly
+        entities.push(new ForceWave(player.x + (player.facingRight?30:-30), player.y - 15, player.facingRight));
+    }
+
+    function spawnAsteroidShards(x, y) {
+        for(let i=0; i<3; i++) {
+            let shard = new SpaceEnemy(x, y, "METEOR", 0.5);
+            entities.push(shard);
+        }
+    }
+
+    function update() {
+        if (gameState === "STORY") {
+            crawlY -= 2.0; 
+            document.getElementById('crawl-container').style.top = crawlY + "px";
+            return; 
+        }
+        
+        if (screenShake > 0) screenShake--;
+
+        if (gameState !== "PLAYING" && gameState !== "SHIP") return;
+        
+        frame++;
+
+        if (gameMode === "PLATFORMER") {
+            let targetX = 0, count = 0;
+            players.forEach(p => { if (p.hp>0) { targetX += p.x; count++; }});
+            
+            if (count === 0) { gameOver(); return; }
+            
+            let midX = targetX/count;
+            cameraX += (midX - 300 - cameraX) * 0.1;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > levelTarget - 800) cameraX = levelTarget - 800;
+
+            players.forEach(p => p.updatePlatformer());
+            
+            entities.forEach(e => {
+                if (e instanceof GroundEnemy) e.update(players);
+                if (e instanceof Anakin) e.update(players);
+                if (e instanceof ForceWave) e.update();
+                if (e instanceof HeartItem) e.update();
+                
+                if (e instanceof HeartItem) {
+                    players.forEach(p => {
+                        if (rectIntersect(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) {
+                            if (p.hp < 6) {
+                                p.hp++;
+                                e.markedForDeletion = true;
+                                score += 50;
+                                spawnExplosion(e.x, e.y, "#ff0000");
+                            }
+                        }
+                    });
+                }
+
+                if (e instanceof Youngling && !e.collected && !e.isDead) {
+                     players.forEach(p => {
+                         if (rectIntersect(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) {
+                             e.collected = true;
+                             e.markedForDeletion = true; 
+                             p.younglings.push(new Youngling(0,0)); 
+                             score += 200; 
+                             spawnExplosion(e.x, e.y, "#00ff00"); 
+                             p.forceMeter = Math.min(100, p.forceMeter + 10);
+                         }
+                     });
+                }
+
+                if (e instanceof ForceWave) {
+                    entities.forEach(target => {
+                         if ((target instanceof GroundEnemy || target instanceof Anakin) && 
+                             rectIntersect(e.x, e.y, e.w, e.h, target.x, target.y, target.w, target.h)) {
+                             
+                             if (target instanceof GroundEnemy && target.type === "TROOPER") {
+                                 if (!target.isKnockedDown) {
+                                     target.isKnockedDown = true;
+                                     score += 100;
+                                     floatingTexts.push(new FloatingText(target.x, target.y, "100", "#FFFF00"));
+                                     spawnExplosion(target.x, target.y, "#aaa");
+                                 } 
+                             }
+                             else if (target instanceof Anakin) {
+                                 target.vx = e.vx * 1.5; 
+                             }
+                             else if (target instanceof GroundEnemy) {
+                                 target.vx = e.vx * 1.5; 
+                                 target.hp -= 2; 
+                                 if (target.hp <= 0) {
+                                     score += 100;
+                                     floatingTexts.push(new FloatingText(target.x, target.y, "100", "#FFFF00"));
+                                     spawnExplosion(target.x, target.y);
+                                 }
+                             }
+                        }
+                    });
+                }
+
+                if (e.hp <= 0 && !(e instanceof YodaObjective) && !(e instanceof Youngling) && !(e instanceof Anakin) && !(e instanceof ForceWave) && !(e instanceof HeartItem) && !(e.type === "TROOPER")) e.markedForDeletion = true;
+            });
+
+            if (currentLevel === 1) {
+                let yoda = entities.find(e => e instanceof YodaObjective);
+                players.forEach(p => {
+                    if (yoda && rectIntersect(p.x, p.y, p.w, p.h, yoda.x, yoda.y, yoda.w, yoda.h)) {
+                        showStory(1); 
+                    }
+                });
+            } else if (currentLevel === 3 || currentLevel === 4) {
+                let avgX = 0; players.forEach(p => avgX += p.x); avgX /= players.length;
+                if (avgX > levelTarget - 100) {
+                    showStory(currentLevel); 
+                }
+            }
+        } 
+        else { 
+            levelProgress++;
+            if (levelProgress >= levelTarget) {
+                if (currentLevel === 5) showStory(5); 
+                else showStory(currentLevel); 
+                return;
+            }
+
+            let spawnRate = (currentLevel === 5) ? 25 : 40; 
+            if (frame % spawnRate === 0) {
+                let rand = Math.random();
+                if (rand < 0.1) entities.push(new SpaceEnemy(950, Math.random() * 450, "DESTROYER"));
+                else {
+                    let type = (currentLevel === 2) ? "METEOR" : "TIE";
+                    entities.push(new SpaceEnemy(950, Math.random() * 450, type));
+                }
+            }
+            
+            if (frame % 300 === 0) entities.push(new HeartItem(950, Math.random() * 450));
+            
+            if (frame % 500 === 0) entities.push(new R2D2Item(950, Math.random() * 450));
+
+            players.forEach(p => p.updateShip());
+            entities.forEach(e => {
+                if (e instanceof SpaceEnemy) e.update();
+                if (e instanceof HeartItem || e instanceof R2D2Item) e.update();
+                
+                if (e instanceof HeartItem) {
+                    players.forEach(p => {
+                        if (rectIntersect(p.x, p.y, 40, 20, e.x, e.y, e.w, e.h)) {
+                            if (p.hp < 6) p.hp++;
+                            e.markedForDeletion = true;
+                            score += 50;
+                            spawnExplosion(e.x, e.y, "#ff0000");
+                        }
+                    });
+                }
+                if (e instanceof R2D2Item) {
+                    players.forEach(p => {
+                        if (rectIntersect(p.x, p.y, 40, 20, e.x, e.y, e.w, e.h)) {
+                            p.shipShield = 5; // Recarga escudo
+                            p.shipMissiles += 1; // Recarga misil
+                            if (p.weaponLevel < 4) p.weaponLevel++;
+                            e.markedForDeletion = true;
+                            score += 200;
+                            spawnExplosion(e.x, e.y, "#22aaff"); 
+                        }
+                    });
+                }
+                
+                if (e.hp <= 0 && (e instanceof SpaceEnemy)) {
+                    e.markedForDeletion = true;
+                    spawnExplosion(e.x, e.y);
+                    let points = 0;
+                    if(e.type === "METEOR") points = 50;
+                    else if(e.type === "TIE") points = 50;
+                    else if(e.type === "DESTROYER") points = 500;
+                    
+                    score += points;
+                    floatingTexts.push(new FloatingText(e.x, e.y, points.toString(), "#FFFF00"));
+                    
+                    if (e.type === "METEOR" && e.size === 1) {
+                        spawnAsteroidShards(e.x, e.y);
+                    }
+                }
+            });
+            
+            let alive = false;
+            players.forEach(p => { if (p.hp > 0) alive = true; });
+            if (!alive) { gameOver(); return; }
+        }
+
+        bullets.forEach(b => b.update());
+        
+        // Ship Missiles logic
+        bullets.forEach(b => {
+            if (b instanceof ShipMissile) {
+                if (b.markedForDeletion) return;
+                entities.forEach(e => {
+                    if (e instanceof SpaceEnemy && !e.markedForDeletion) {
+                        if (rectIntersect(b.x, b.y, b.w, b.h, e.x, e.y, e.w, e.h)) {
+                            b.markedForDeletion = true;
+                            if (e.type === "DESTROYER") {
+                                e.hp = 0; // Destroy instantly
+                                spawnExplosion(e.x, e.y, "#FF4400");
+                                spawnExplosion(e.x+20, e.y+20, "#FF0000");
+                            } else {
+                                e.hp -= 5;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+
+        bullets.forEach(b => {
+            if (b.markedForDeletion) return;
+            
+            if (b.owner === "PLAYER" && !(b instanceof ShipMissile)) {
+                entities.forEach(e => {
+                    if (e instanceof Anakin) return; 
+                    if (e.isSleeping) return; 
+                    if (e instanceof HeartItem || e instanceof R2D2Item) return;
+                    
+                    let ex = e.x, ey = e.y;
+                    if (rectIntersect(b.x, b.y, b.w, b.h, ex, ey, e.w, e.h)) {
+                        b.markedForDeletion = true;
+                        if(e instanceof GroundEnemy && e.type === "TROOPER") {
+                            if (!e.isKnockedDown) {
+                                e.isKnockedDown = true;
+                                score += 100;
+                                floatingTexts.push(new FloatingText(e.x, e.y, "100", "#FFFF00"));
+                                spawnExplosion(e.x, e.y, "#aaa");
+                            } else {
+                                e.hp--;
+                                if (e.hp <= 0) e.markedForDeletion = true;
+                            }
+                        } else {
+                            e.hp--;
+                            if(e.hp <= 0 && (e instanceof GroundEnemy)) {
+                                 players.forEach(p => p.forceMeter = Math.min(100, p.forceMeter + 20));
+                                 if (e.type !== "TROOPER") {
+                                     score += 100;
+                                     floatingTexts.push(new FloatingText(e.x, e.y, "100", "#FFFF00"));
+                                 }
+                            }
+                        }
+                    }
+                });
+            } else if (b.owner === "ENEMY") { 
+                players.forEach(p => {
+                    // Fix #2 & #3: Remove cameraX offset in collision check. Use raw world coords.
+                    if (p.hp > 0 && rectIntersect(b.x, b.y, b.w, b.h, p.x, p.y, p.w, p.h)) {
+                        if (gameMode === "PLATFORMER") {
+                            // Fix #3: Block works now because intersection is accurate
+                            if (p.state === "BLOCK" && ((p.facingRight && b.vx < 0) || (!p.facingRight && b.vx > 0))) {
+                                b.vx = -b.vx; 
+                                b.owner = "PLAYER"; 
+                                b.color = p.color;
+                                score += 50;
+                                spawnExplosion(b.x, b.y, "#fff"); 
+                            } else if (p.invulnerable === 0) {
+                                b.markedForDeletion = true;
+                                p.hp--; 
+                                p.invulnerable = 60;
+                                if (currentLevel === 4 && p.younglings.length > 0) {
+                                    let deadKid = p.younglings.pop();
+                                    deadKid.x = p.x;
+                                    deadKid.y = p.y + 20; deadKid.isDead = true;
+                                    entities.push(deadKid);
+                                    spawnExplosion(p.x, p.y, "#ff0000");
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+
+        if (gameMode === "SHIP") {
+            // Collision Enemy Bullets vs Ship
+            bullets.forEach(b => {
+                if (b.owner === "ENEMY") {
+                    players.forEach(p => {
+                        if (p.hp > 0 && rectIntersect(b.x, b.y, b.w, b.h, p.x, p.y, 40, 20)) { // rough hit box
+                             if (p.shieldActive && p.shipShield > 0) {
+                                 p.shipShield--;
+                                 b.markedForDeletion = true;
+                                 spawnExplosion(b.x, b.y, "#00ccff"); // Shield hit effect
+                                 if (p.shipShield <= 0) p.shieldActive = false;
+                             } else if (p.invulnerable === 0) {
+                                 b.markedForDeletion = true;
+                                 p.hp--;
+                                 p.invulnerable = 60;
+                             }
+                        }
+                    });
+                }
+            });
+
+            entities.forEach(e => {
+                players.forEach(p => {
+                    if (e instanceof HeartItem || e instanceof R2D2Item) return; 
+                    if (e instanceof SpaceEnemy && e.markedForDeletion) return;
+
+                    if (p.hp > 0 && rectIntersect(p.x, p.y, 40, 20, e.x, e.y, e.w, e.h)) {
+                        if (p.shieldActive && p.shipShield > 0) {
+                            // Ramming with shield destroys enemy but takes shield
+                            p.shipShield--;
+                            e.hp = 0;
+                            spawnExplosion(e.x, e.y, "#00ccff");
+                            if (p.shipShield <= 0) p.shieldActive = false;
+                        } else if (p.invulnerable === 0) {
+                            p.hp--;
+                            p.invulnerable = 60;
+                            if(e.type !== "DESTROYER") e.hp = 0; 
+                        }
+                    }
+                });
+            });
+        }
+
+        bullets = bullets.filter(b => !b.markedForDeletion);
+        entities = entities.filter(e => !e.markedForDeletion);
+        floatingTexts.forEach(ft => ft.update());
+        floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+        
+        particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
+        particles = particles.filter(p => p.life > 0);
+
+        updateUI();
+    }
+
+    backToMenu();
+
+</script>
+</body>
+</html>
+
